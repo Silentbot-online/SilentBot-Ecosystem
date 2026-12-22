@@ -1,6 +1,13 @@
 # Silent Bot Ecosystem Control Center
 
-Version 1.0.0 • Planning baseline 1.3.0 • Dark professional interface
+Repository package snapshot: 1.0.0 • Planning baseline: 1.3.0 • Dark professional interface
+
+[Live Ecosystem Control Center](https://ecosystem.silentbot.online/) · [GitHub validation](https://github.com/Silentbot-online/SilentBot-Ecosystem/actions)
+
+The published private workspace and this GitHub source mirror are independently versioned.
+The live interface identifies itself as v1.0.4; neither that label nor this package version
+proves that the GitHub commit is the source currently deployed. GitHub validation does
+not publish to the live site or establish production sign-in or database readiness.
 
 A private, database-backed operations workspace for the **Silent Bot ecosystem**.
 The corporate site **Silent Bot** and the **SilentBot AI** product remain separate records.
@@ -41,6 +48,13 @@ In the ChatGPT managed environment, use the Sites lifecycle helpers and `sites-p
 for publishing and browser QA. Outside that environment, use the starter execution profile
 instructions in `docs/DEPLOYMENT.md`. Do not upload a Worker build to a PHP document root.
 
+## Using this repository as a template
+
+A generated repository is an independent checkout, not an independent deployment. Do not
+reuse the original managed Site identity, D1 bindings or production environment. Provision
+new hosting and storage for your own instance, keep it private, and configure verified
+server-side identity before enabling access. See [deployment and recovery](docs/DEPLOYMENT.md).
+
 ## Where to start
 
 1. Open **Projects** and verify each name, URL and description.
@@ -54,7 +68,9 @@ next implementation milestones are in the `docs/` directory.
 
 ## Verification
 
-See `docs/RELEASE-REPORT.md` for checks actually executed for the delivered revision.
+See [the release report](docs/RELEASE-REPORT.md) for historical verification of the original
+release and [GitHub Actions](https://github.com/Silentbot-online/SilentBot-Ecosystem/actions)
+for validation of individual repository commits. Neither establishes the deployed source identity.
 Future checks must be recorded as passed, failed, blocked or not run. Do not infer
 production integration success from a local test or a successful frontend build.
 
