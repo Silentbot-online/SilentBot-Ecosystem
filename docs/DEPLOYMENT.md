@@ -6,7 +6,11 @@ This release targets an owner-private ChatGPT Site backed by a Cloudflare Worker
 The source repository and hosting manifest belong to this Control Center only. They are
 not a deployment mechanism for the 18 underlying applications.
 
-The release report records the exact deployed source commit, Site ID and observed URL.
+The canonical workspace URL is https://ecosystem.silentbot.online/. The historical release
+report and the GitHub validation history refer to their respective source snapshots.
+Record the exact deployed source SHA, hosting version, and authenticated verification
+before treating a repository commit as production. Do not assume the GitHub mirror matches
+the published Site.
 
 ## Rebuild
 
@@ -30,9 +34,10 @@ The supported Sites workflow synchronizes the exact source commit, packages the 
 saves a version, applies hosted migrations and publishes the Worker. A successful deployment
 response confirms publication; API/browser checks separately establish application behavior.
 
-`.github/workflows/control-center-ci.yml` supplies a validation workflow for a future GitHub
-mirror. Its actions are pinned to exact upstream commit IDs. The file has been prepared;
-it is not evidence of a GitHub-hosted CI run. Publication is deliberately separate from CI.
+`.github/workflows/control-center-ci.yml` runs validation on the GitHub mirror, with pinned
+actions and read-only permissions. Inspect the [Actions history](https://github.com/Silentbot-online/SilentBot-Ecosystem/actions)
+for the exact commit. Publication is deliberately separate from CI; a green run is not
+proof of a hosted identity, database recovery or live workflow.
 
 ## Local database
 
@@ -60,12 +65,19 @@ references in provider profiles and does not store provider secret values.
 No Hostinger FTP credential, account password, SSH key, existing website database credential,
 or API token is required to deploy this control-center release.
 
-## A future custom domain
+## Domain and template reuse
 
-`control.silentbot.online` is a suggested future address, not a domain bound by this release.
-Before attaching any subdomain, inspect its existing records and hosting. Preserve unrelated
-websites, MX/SPF/DKIM/DMARC records and verification records. Attach the chosen domain through
-the hosting provider, apply only its returned DNS records and verify TLS and routing.
+The canonical workspace domain is `ecosystem.silentbot.online`. Do not change its DNS or
+redirect it merely to match a repository template. Before attaching a different subdomain,
+inspect its existing records and hosting. Preserve unrelated websites, MX/SPF/DKIM/DMARC
+records and verification records. Attach the chosen domain through the hosting provider,
+apply only its returned DNS records and verify TLS and routing.
+
+When generating a new repository from this template, use a newly provisioned Site and D1
+database; the tracked hosting manifest identifies the original workspace. Do not publish
+a copied template against that identity or database, and do not copy production secrets.
+For non-managed hosting, implement and verify the independent authentication boundary
+described above before exposing any private workspace API.
 
 ## Source rollback
 
