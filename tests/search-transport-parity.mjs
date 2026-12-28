@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 
-const origin = 'https://ecosystem.silentbot.online';
+const origin = new URL(process.argv[2]).origin;
+console.log('Comparing public search transports on', origin);
 const name = 'search_public_services';
 const debug = process.env.CHROME_DEBUG_ORIGIN ?? 'http://127.0.0.1:19482';
 const tab = await (await fetch(new URL('/json/new?about:blank', debug), {method:'PUT'})).json();
@@ -31,7 +32,7 @@ async function command(method, params = {}) {
 
 async function rpc(method, params) {
   const response = await fetch(new URL('/public/mcp', origin), {
-    method: 'POST', signal: AbortSignal.timeout(30000),
+    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30000),
     headers: {'Content-Type':'application/json', Accept:'application/json, text/event-stream'},
     body: JSON.stringify({jsonrpc:'2.0', id:1, method, params}),
   });
@@ -44,6 +45,8 @@ try {
   const {frameId} = await command('Page.navigate', {url:origin});
   const added = await receive('page-load directory search registration', message =>
     message.method === 'WebMCP.toolsAdded' && message.params.tools.some(tool => tool.name === name));
+  const {frameTree} = await command('Page.getFrameTree');
+  assert.equal(new URL(frameTree.frame.url).origin, origin, 'Browser must stay on the tested build');
   const browserTool = added.params.tools.find(tool => tool.name === name);
   const listing = await rpc('tools/list', {});
   const httpTool = listing.result.tools.find(tool => tool.name === name);
