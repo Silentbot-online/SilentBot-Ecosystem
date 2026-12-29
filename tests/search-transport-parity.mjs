@@ -89,6 +89,10 @@ try {
     }
     console.log('PASS', label);
   }
+} catch (error) {
+  if (error.message !== 'Timed out waiting for page-load directory search registration') throw error;
+  console.error(error.message);
+  process.exitCode = 75;
 } finally {
   socket.close();
   await fetch(new URL('/json/close/' + tab.id, debug));

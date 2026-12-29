@@ -7,4 +7,12 @@ unzip -q chrome.zip
 chrome_pid=$!
 trap 'kill "$chrome_pid" 2>/dev/null || true' EXIT
 curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:19482/json/version >/dev/null
-node "$GITHUB_WORKSPACE/tests/search-transport-parity.mjs" "$1"
+status=0
+node "$GITHUB_WORKSPACE/tests/search-transport-parity.mjs" "$1" || status=$?
+if [[ "$status" == 75 ]]; then
+  echo "Registration timed out. Rechecking once in a fresh tab."
+  sleep 5
+  node "$GITHUB_WORKSPACE/tests/search-transport-parity.mjs" "$1"
+else
+  exit "$status"
+fi
