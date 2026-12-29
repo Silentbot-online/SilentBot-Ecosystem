@@ -8,7 +8,7 @@ module.exports = async function publish({tools, versionId, mirror, hosted}) {
     return result.structuredContent;
   };
   const site = unwrap(await tools.mcp__codex_apps__sites_get_site(project));
-  if (new URL(site.current_live_url).hostname !== 'ecosystem.silentbot.online') throw new Error('Unexpected Site');
+  if (site.current_live_url?.replace(/\/$/, '') !== 'https://ecosystem.silentbot.online') throw new Error('Unexpected Site');
   const version = unwrap(await tools.mcp__codex_apps__sites_get_site_version(args));
   let deployment = unwrap(await tools.mcp__codex_apps__sites_deploy_site_version(args));
   const deadline = Date.now() + 10 * 60_000;
