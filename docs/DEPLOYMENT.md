@@ -14,6 +14,28 @@ the published Site.
 
 ## Rebuild
 
+### Hosted publication and parity
+
+The Sites deployment runner is `scripts/hosted-publish.cjs`. Invoke its exported
+function from the Sites-enabled tool runner with `tools`, the exact saved
+`versionId`, and absolute `mirror` and `hosted` checkout paths (Windows).
+It publishes the version and waits for both the Sites deployment receipt and
+the GitHub deployment parity run. The local GitHub identity needs repository
+dispatch access. CI uses read-only repository permissions.
+
+After an out-of-band publish or an interrupted runner, retrieve the native
+saved-version and deployment records. Pipe their JSON as `{version,deployment}`
+to `node scripts/report-site-deployment.mjs <hosted-checkout>`. The reporter
+looks up the build marker in the exact saved source commit and reuses a run
+with the same deployment ID. Sync the hosted checkout first if the commit is
+missing. A new deployment of an existing version has a new deployment ID.
+
+GitHub records the result in **Hosted deployment parity**. The check compares
+the build ID on Chrome's document and every public MCP response to the expected
+build. A superseding release or an unstamped legacy build cannot receive a
+verified pass for the requested version. The daily production parity workflow
+continues independently.
+
 Use the committed lockfile. Dependencies, source and migration inputs must remain unchanged
 between the verified build, source commit and published archive.
 Use Node.js 24 for the included contract tests (which use its SQLite and module-hook APIs).
