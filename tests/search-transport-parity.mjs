@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const origin = new URL(process.argv[2]).origin;
+const expectedBuild = process.env.EXPECTED_SITE_BUILD;
 console.log('Comparing public search transports on', origin);
 const name = 'search_public_services';
 const debug = process.env.CHROME_DEBUG_ORIGIN ?? 'http://127.0.0.1:19482';
@@ -37,12 +38,23 @@ async function rpc(method, params) {
     body: JSON.stringify({jsonrpc:'2.0', id:1, method, params}),
   });
   assert.equal(response.status, 200);
+  if (expectedBuild) assert.equal(response.headers.get('x-site-build'), expectedBuild, 'HTTP deployment changed');
   return response.json();
 }
 
 try {
   await command('WebMCP.enable');
+  if (expectedBuild) await command('Network.enable');
   const {frameId} = await command('Page.navigate', {url:origin});
+  if (expectedBuild) {
+    const documentResponse = await receive('production document response', message =>
+      message.method === 'Network.responseReceived' && message.params.type === 'Document' &&
+      message.params.frameId === frameId && new URL(message.params.response.url).origin === origin);
+    const header = Object.entries(documentResponse.params.response.headers)
+      .find(([key]) => key.toLowerCase() === 'x-site-build');
+    assert.equal(header?.[1], expectedBuild, 'Chrome loaded a different deployment');
+    console.log('Chrome verified hosted build', expectedBuild);
+  }
   const added = await receive('page-load directory search registration', message =>
     message.method === 'WebMCP.toolsAdded' && message.params.tools.some(tool => tool.name === name));
   const {frameTree} = await command('Page.getFrameTree');

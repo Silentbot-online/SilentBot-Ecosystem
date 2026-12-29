@@ -1,0 +1,48 @@
+name: Hosted deployment parity
+run-name: Site v${{ github.event.client_payload.version }} · ${{ github.event.client_payload.deployment }}
+on:
+  repository_dispatch:
+    types: [hosted-site-published]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify Site v${{ github.event.client_payload.version }} on production
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      EXPECTED_SITE_BUILD: ${{ github.event.client_payload.build }}
+      SITE_VERSION: ${{ github.event.client_payload.version }}
+      SOURCE_SHA: ${{ github.event.client_payload.source }}
+      DEPLOYMENT_ID: ${{ github.event.client_payload.deployment }}
+      VERSION_ID: ${{ github.event.client_payload.version_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - name: Validate deployment receipt
+        run: |
+          [[ "$SITE_VERSION" =~ ^[1-9][0-9]*$ && "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$VERSION_ID" =~ ^appgprj_6b1724aa8e488191b1ca6149cef26d91~appgver_[a-f0-9]+$ ]]
+          [[ "$DEPLOYMENT_ID" =~ ^appgdep_[a-f0-9]+$ ]]
+          [[ "$EXPECTED_SITE_BUILD" =~ ^[0-9a-f-]{36}$ || "$EXPECTED_SITE_BUILD" == legacy ]]
+      - name: Verify the published build over both transports
+        run: |
+          if [[ "$EXPECTED_SITE_BUILD" == legacy ]]; then
+            unset EXPECTED_SITE_BUILD
+            bash scripts/check-search-parity.sh https://ecosystem.silentbot.online
+            echo "::error::This saved build predates release markers. Live parity passed but exact-version verification is unavailable."
+            exit 1
+          fi
+          bash scripts/check-search-parity.sh https://ecosystem.silentbot.online
+      - name: Report deployment verification
+        if: always()
+        env:
+          RESULT: ${{ job.status }}
+        run: |
+          printf '### Site v%s — %s\n\nVersion ID: `%s`\n\nDeployment: `%s`\n\nHosted source: `%s`\n\nExpected build: `%s`\n' "$SITE_VERSION" "$RESULT" "$VERSION_ID" "$DEPLOYMENT_ID" "$SOURCE_SHA" "$EXPECTED_SITE_BUILD" >> "$GITHUB_STEP_SUMMARY"
