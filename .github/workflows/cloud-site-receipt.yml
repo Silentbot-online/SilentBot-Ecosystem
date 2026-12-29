@@ -1,0 +1,32 @@
+name: Forward cloud Site receipt
+run-name: ${{ github.event.head_commit.message }}
+on:
+  push:
+    branches: [site-publish-receipts]
+    paths: ['publish-receipts/succeeded/*.json']
+permissions:
+  contents: write
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Dispatch parity for the captured deployment ID
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(git diff --diff-filter=A --name-only HEAD^ HEAD -- publish-receipts/succeeded)
+          [[ ${#files[@]} == 1 ]]
+          file="${files[0]}"
+          [[ "$file" =~ ^publish-receipts/succeeded/(appgdep_[a-f0-9]+)\.json$ ]]
+          id="${BASH_REMATCH[1]}"
+          jq -e --arg id "$id" '.deployment == $id and .status == "succeeded" and .project == "appgprj_6b1724aa8e488191b1ca6149cef26d91"' "$file" >/dev/null
+          jq -e --slurpfile start "publish-receipts/submitted/$id.json" '($start[0].status == "submitted") and (del(.status) == ($start[0] | del(.status)))' "$file" >/dev/null
+          jq '{event_type:"hosted-site-published", client_payload:{version,version_id,source,build,deployment}}' "$file" |
+            gh api --method POST "repos/$GITHUB_REPOSITORY/dispatches" --input -

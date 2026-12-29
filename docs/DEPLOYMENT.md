@@ -16,12 +16,14 @@ the published Site.
 
 ### Hosted publication and parity
 
-The Sites deployment runner is `scripts/hosted-publish.cjs`. Invoke its exported
-function from the Sites-enabled tool runner with `tools`, the exact saved
-`versionId`, and absolute `mirror` and `hosted` checkout paths (Windows).
-It publishes the version and waits for both the Sites deployment receipt and
-the GitHub deployment parity run. The local GitHub identity needs repository
-dispatch access. CI uses read-only repository permissions.
+Run the [cloud publication skill](../.agents/skills/cloud-site-publish/SKILL.md)
+in a managed Codex Cloud environment with the Sites and GitHub connections.
+The cloud publisher records each native deployment ID on the
+`site-publish-receipts` branch immediately after submission. Once Sites confirms
+success for that ID, the receipt workflow dispatches its individual parity run.
+Two publishes of the same saved version produce separate receipt files and
+reports. The cloud task can start the next publish while GitHub tests the first.
+The receipt branch contains the forwarding workflow and should be retained.
 
 After an out-of-band publish or an interrupted runner, retrieve the native
 saved-version and deployment records. Pipe their JSON as `{version,deployment}`
